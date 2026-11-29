@@ -127,6 +127,11 @@ if (watch) {
   await workerCtx.dispose();
   await pickerCtx.dispose();
   writeFileSync(join(out, 'version.json'), JSON.stringify({ version: pkg.version, builtAt: new Date().toISOString() }));
+  // The phone page loads its script under a new address every build: phones (and iPhone home-screen apps) kept
+  // the old phone.js otherwise, so new buttons didn't show up.
+  const stamp = Date.now().toString(36);
+  const ph = join(out, 'phone.html');
+  if (existsSync(ph)) writeFileSync(ph, readFileSync(ph, 'utf8').replace('src="phone.js"', `src="phone.js?v=${stamp}"`));
   if (android) {
     const assets = join(root, 'android/app/src/main/assets/www');
     rmSync(assets, { recursive: true, force: true });
