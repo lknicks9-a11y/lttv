@@ -35,6 +35,8 @@ export interface NativeBridge {
   mvMute(slot: number, muted: boolean): void;
   /** The TV's volume like the remote's buttons ("up" | "down" | "mute"); JSON {level, max, fixed, muted}. Newer builds. */
   volume?(dir: string): string;
+  /** LTTV's own sound on the main player, 0–1. Newer builds. */
+  playerVolume?(v: number): void;
   /** Live rewind / fast forward (ms, negative = back) and back to live. Optional: older app builds lack them. */
   seekBy?(ms: number): void;
   goLive?(): void;

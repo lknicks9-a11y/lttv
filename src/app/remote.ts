@@ -78,8 +78,13 @@ async function run(cmd: string, a: Args): Promise<unknown> {
     case 'volume': {
       // Fire TV: the TV's own volume (passed on over HDMI-CEC like the remote's buttons). Computer: LTTV's sound.
       const dir = String(a.dir ?? '');
-      if (native?.volume) return JSON.parse(native.volume(dir));
-      return player.nudgeVolume(dir);
+      // The Fire TV's own volume, when it has one. Most Fire TVs don't (it's "fixed": the remote's volume buttons
+      // talk to the TV directly by infrared / HDMI-CEC, which an app can't do) — then it's LTTV's own sound.
+      if (native?.volume) {
+        const r = JSON.parse(native.volume(dir)) as { fixed?: boolean };
+        if (!r.fixed) return { ...r, kind: 'device' };
+      }
+      return { ...player.nudgeVolume(dir), kind: 'app' };
     }
     case 'stop':
       stopPlayback();

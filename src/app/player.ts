@@ -673,8 +673,14 @@ class NativeBackend implements Backend {
   resume() {
     if (this.slot === undefined) native!.resume();
   }
+  private vol = 1;
+  setVolume(v: number) {
+    this.vol = v;
+    if (this.slot === undefined) native!.playerVolume?.(v);
+  }
   setMuted(muted: boolean) {
     if (this.slot !== undefined) native!.mvMute(this.slot, muted);
+    else native!.playerVolume?.(muted ? 0 : this.vol);
   }
   setRect(r: Rect | null) {
     const [x, y, w, h, v] = r ? [Math.round(r.x), Math.round(r.y), Math.round(r.w), Math.round(r.h), true] : [0, 0, 0, 0, false];

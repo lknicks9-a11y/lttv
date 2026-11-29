@@ -313,6 +313,10 @@ class NativeBridge(private val activity: MainActivity) {
      * soundbar over HDMI-CEC when the Fire TV's own volume is fixed (it shows the volume bar either way).
      * Returns {"level","max","fixed","muted"}.
      */
+    /** LTTV's own sound (0–1) on the main player: the phone's volume buttons when the TV's volume can't be reached. */
+    @JavascriptInterface
+    fun playerVolume(v: Float) = activity.player.setVolume(v.coerceIn(0f, 1f))
+
     @JavascriptInterface
     fun volume(dir: String): String {
         val am = activity.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager

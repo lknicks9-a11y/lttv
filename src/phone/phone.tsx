@@ -264,11 +264,11 @@ function Remote({ ask }: { ask: Ask }) {
   const [level, setLevel] = useState('');
   const vol = (dir: string) => () => {
     try { navigator.vibrate?.(10); } catch { /* no vibration */ }
-    void ask<{ level: number; max: number; fixed: boolean; muted: boolean }>('volume', { dir }).then((r) => {
+    void ask<{ level: number; max: number; muted: boolean; kind?: string }>('volume', { dir }).then((r) => {
       if (!r) return;
       setMuted(!!r.muted);
-      // A fixed Fire TV volume means the TV / soundbar has it (over HDMI-CEC) — its own volume bar shows on the TV.
-      setLevel(r.fixed ? 'Volume sent to your TV' : `Volume ${Math.round((r.level / Math.max(1, r.max)) * 100)}%${r.muted ? ' · muted' : ''}`);
+      const pct = Math.round((r.level / Math.max(1, r.max)) * 100);
+      setLevel(r.kind === 'app' ? `LTTV sound ${pct}%${r.muted ? ' · muted' : ''} — up to your TV's own volume` : `Volume ${pct}%${r.muted ? ' · muted' : ''}`);
     });
   };
   return (
