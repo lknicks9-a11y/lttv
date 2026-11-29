@@ -90,6 +90,8 @@ interface Backend {
   /** current playback position, used for stall detection (web only) */
   position(): number | null;
   setMuted(muted: boolean): void;
+  /** 0–1 (the computer's player; Fire TV changes the TV's volume instead). */
+  setVolume?(v: number): void;
   /** Move within the rewind window (seconds, negative = back). */
   seekBy(sec: number): void;
   /** Jump back to the live edge. */
@@ -303,6 +305,10 @@ export class WebBackend implements Backend {
 
   position() {
     return this.current ? this.video.currentTime : null;
+  }
+
+  setVolume(v: number) {
+    this.video.volume = Math.max(0, Math.min(1, v));
   }
 
   setMuted(muted: boolean) {
@@ -991,6 +997,20 @@ export class PlayerController {
 
   setMuted(muted: boolean) {
     this.backend.setMuted(muted);
+  }
+
+  private vol = 1;
+  private volMuted = false;
+  /** The phone's volume buttons on the computer: LTTV's own sound, 10% a step. */
+  nudgeVolume(dir: string) {
+    if (dir === 'mute') this.volMuted = !this.volMuted;
+    else if (dir === 'up' || dir === 'down') {
+      this.vol = Math.max(0, Math.min(1, Math.round((this.vol + (dir === 'up' ? 0.1 : -0.1)) * 10) / 10));
+      this.volMuted = false;
+    }
+    this.backend.setVolume?.(this.vol);
+    this.backend.setMuted(this.volMuted);
+    return { level: Math.round(this.vol * 100), max: 100, fixed: false, muted: this.volMuted };
   }
 
   // ---- video placement ----

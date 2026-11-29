@@ -75,6 +75,12 @@ async function run(cmd: string, a: Args): Promise<unknown> {
       if (getState().multiview) closeMultiview();
       await tune(String(a.key), { fullscreen: true });
       return snapshot();
+    case 'volume': {
+      // Fire TV: the TV's own volume (passed on over HDMI-CEC like the remote's buttons). Computer: LTTV's sound.
+      const dir = String(a.dir ?? '');
+      if (native?.volume) return JSON.parse(native.volume(dir));
+      return player.nudgeVolume(dir);
+    }
     case 'stop':
       stopPlayback();
       return snapshot();

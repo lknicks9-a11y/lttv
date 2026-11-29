@@ -308,6 +308,30 @@ class NativeBridge(private val activity: MainActivity) {
     @JavascriptInterface
     fun mvMute(slot: Int, muted: Boolean) = activity.mvMute(slot, muted)
 
+    /**
+     * The TV's volume ("up", "down", "mute"), like the remote's volume buttons: Android sends it on to the TV or
+     * soundbar over HDMI-CEC when the Fire TV's own volume is fixed (it shows the volume bar either way).
+     * Returns {"level","max","fixed","muted"}.
+     */
+    @JavascriptInterface
+    fun volume(dir: String): String {
+        val am = activity.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
+        val s = android.media.AudioManager.STREAM_MUSIC
+        val adj = when (dir) {
+            "up" -> android.media.AudioManager.ADJUST_RAISE
+            "down" -> android.media.AudioManager.ADJUST_LOWER
+            "mute" -> android.media.AudioManager.ADJUST_TOGGLE_MUTE
+            else -> android.media.AudioManager.ADJUST_SAME
+        }
+        try { am.adjustStreamVolume(s, adj, android.media.AudioManager.FLAG_SHOW_UI) } catch (_: Exception) {}
+        return JSONObject()
+            .put("level", am.getStreamVolume(s))
+            .put("max", am.getStreamMaxVolume(s))
+            .put("fixed", am.isVolumeFixed)
+            .put("muted", am.isStreamMute(s))
+            .toString()
+    }
+
     @JavascriptInterface
     fun mvRect(slot: Int, x: Int, y: Int, w: Int, h: Int, visible: Boolean) = activity.mvRect(slot, x, y, w, h, visible)
 

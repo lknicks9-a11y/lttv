@@ -33,6 +33,8 @@ export interface NativeBridge {
   mvStop(slot: number): void;
   mvRect(slot: number, x: number, y: number, w: number, h: number, visible: boolean): void;
   mvMute(slot: number, muted: boolean): void;
+  /** The TV's volume like the remote's buttons ("up" | "down" | "mute"); JSON {level, max, fixed, muted}. Newer builds. */
+  volume?(dir: string): string;
   /** Live rewind / fast forward (ms, negative = back) and back to live. Optional: older app builds lack them. */
   seekBy?(ms: number): void;
   goLive?(): void;

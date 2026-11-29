@@ -260,6 +260,17 @@ function Remote({ ask }: { ask: Ask }) {
     void ask('key', { key: k });
   };
   const [text, setText] = useState('');
+  const [muted, setMuted] = useState(false);
+  const [level, setLevel] = useState('');
+  const vol = (dir: string) => () => {
+    try { navigator.vibrate?.(10); } catch { /* no vibration */ }
+    void ask<{ level: number; max: number; fixed: boolean; muted: boolean }>('volume', { dir }).then((r) => {
+      if (!r) return;
+      setMuted(!!r.muted);
+      // A fixed Fire TV volume means the TV / soundbar has it (over HDMI-CEC) — its own volume bar shows on the TV.
+      setLevel(r.fixed ? 'Volume sent to your TV' : `Volume ${Math.round((r.level / Math.max(1, r.max)) * 100)}%${r.muted ? ' · muted' : ''}`);
+    });
+  };
   return (
     <div class="remote">
       <div class="dpad">
@@ -267,6 +278,12 @@ function Remote({ ask }: { ask: Ask }) {
         <button onClick={key('left')}>◀</button><button class="ok" onClick={key('ok')}>OK</button><button onClick={key('right')}>▶</button>
         <span /><button onClick={key('down')}>▼</button><span />
       </div>
+      <div class="vol">
+        <button onClick={vol('down')}>🔉 Vol −</button>
+        <button onClick={vol('mute')}>{muted ? '🔈 Unmute' : '🔇 Mute'}</button>
+        <button onClick={vol('up')}>🔊 Vol +</button>
+      </div>
+      {level && <div class="dim small">{level}</div>}
       <div class="keys">
         <button onClick={key('back')}>↩ Back</button>
         <button onClick={() => void ask('navigate', { screen: 'home' })}>⌂ Home</button>
