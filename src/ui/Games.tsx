@@ -77,11 +77,25 @@ export function LeagueGames({ leagueId, onPick }: { leagueId: ScheduleLeagueId; 
   // Leaving a game you were watching comes back to that game's streams, not the whole list.
   const fullscreen = useApp((s) => s.fullscreen);
   const watching = useRef<string | null>(null);
+  // Only while the game is live: a finished game sits at the bottom of the list, so leaving its stream starts you
+  // at the top instead (the first game) — and doesn't reopen its streams.
   useEffect(() => {
     if (fullscreen || !watching.current) return;
     const g = raw.find((x) => x.id === watching.current);
     watching.current = null;
-    if (g) setOpen(g);
+    if (g && g.state === 'in') {
+      setOpen(g);
+      return;
+    }
+    const top = () => {
+      const row = document.querySelector<HTMLElement>('.league-games .game-row');
+      if (row) focusEl(row);
+      document.querySelector('.league-games')?.closest<HTMLElement>('.svc-full, .main, main')?.scrollTo?.({ top: 0 });
+    };
+    requestAnimationFrame(top);
+    setTimeout(() => {
+      if (!(document.activeElement as HTMLElement | null)?.closest?.('.league-games .game-row')) top();
+    }, 150);
   }, [fullscreen]);
   // Live games first, then upcoming (by start time), then finished.
   const games = useMemo(() => {
