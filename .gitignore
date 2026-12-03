@@ -3,3 +3,9 @@ test-results/screenshots/
 *.log
 .DS_Store
 timeout/
+
+# iPhone apps (generated in CI)
+ios/www/
+ios/build/
+ios/*.xcodeproj/
+ios/Payload/

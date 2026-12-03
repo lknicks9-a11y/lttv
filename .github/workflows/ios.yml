@@ -1,0 +1,53 @@
+name: Build iPhone apps
+
+# LTTV, League Pass and Blitz for iPhone (ios/): unsigned .ipa files for Sideloadly / SideStore / AltStore,
+# released as "ios-<build>" — never marked latest, so the Fire TV and computer updates (which use the "tv"
+# release) are unaffected.
+on:
+  push:
+    branches: [main]
+    paths: ['ios/**', 'src/**', 'public/**', 'scripts/build.mjs', '.github/workflows/ios.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the web UI
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+          rm -rf ios/www && cp -R dist ios/www
+      - name: Generate the Xcode project
+        run: |
+          brew install xcodegen
+          cd ios && xcodegen generate
+      - name: Build the three apps (unsigned)
+        run: |
+          cd ios
+          for app in LTTV LeaguePass Blitz; do
+            xcodebuild -project LTTV.xcodeproj -scheme "$app" -configuration Release -sdk iphoneos \
+              -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" -quiet build
+            rm -rf Payload && mkdir Payload
+            cp -R "build/Build/Products/Release-iphoneos/$app.app" Payload/
+            zip -qr "../$app.ipa" Payload
+          done
+          ls -la ../*.ipa
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          T="ios-${GITHUB_RUN_NUMBER}"
+          gh release create "$T" LTTV.ipa LeaguePass.ipa Blitz.ipa --title "iPhone apps (build ${GITHUB_RUN_NUMBER})" --latest=false \
+            --notes "LTTV.ipa, LeaguePass.ipa and Blitz.ipa for iPhone (iOS 17.1 or newer). Install each with Sideloadly or SideStore — see ios/README.md."

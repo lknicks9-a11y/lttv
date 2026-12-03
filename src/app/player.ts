@@ -148,6 +148,8 @@ export class WebBackend implements Backend {
     v.className = 'video-layer';
     v.playsInline = true;
     v.autoplay = true;
+    // iPhone plays these streams through ManagedMediaSource, which only starts with AirPlay turned off for it.
+    if (/iPhone|iPad|iPod/.test(navigator.userAgent) && typeof MediaSource === 'undefined') (v as unknown as { disableRemotePlayback: boolean }).disableRemotePlayback = true;
     v.controls = false;
     v.setAttribute('tabindex', '-1');
     v.style.display = 'none';
@@ -375,8 +377,9 @@ export class WebBackend implements Backend {
     const caps = await serverCaps();
     const s = this.getSettings();
     const needHeaders = !!req.headers && Object.keys(req.headers).length > 0;
-    const useProxy = caps.proxy && s.streamProxy !== 'never' &&
-      (s.streamProxy === 'always' || needHeaders || this.forceProxy || proxyHosts.has(hostOf(req.url)) || (s.streamProxy === 'auto' && attempt > 0));
+    // The iPhone apps: everything goes through the app (it's the helper), the page itself can't reach http servers.
+    const useProxy = caps.proxy && (caps.platform === 'ios' || s.streamProxy !== 'never') &&
+      (caps.platform === 'ios' || s.streamProxy === 'always' || needHeaders || this.forceProxy || proxyHosts.has(hostOf(req.url)) || (s.streamProxy === 'auto' && attempt > 0));
     let kind = guessKind(req.url);
     if (kind === 'unknown' && caps.proxy) {
       try {
@@ -424,7 +427,7 @@ export class WebBackend implements Backend {
       const M = this.mpegts;
       if (M) {
         // Providers don't send CORS headers for raw streams, so go through the local helper when there is one.
-        const src = caps.proxy && s.streamProxy !== 'never' ? new URL(proxiedUrl(req.url, req.headers), location.href).href : req.url;
+        const src = caps.proxy && (caps.platform === 'ios' || s.streamProxy !== 'never') ? new URL(proxiedUrl(req.url, req.headers), location.href).href : req.url;
         const p = M.createPlayer({ type: 'mpegts', isLive: true, url: src }, {
           enableWorker: false,
           lazyLoad: false,
