@@ -52,6 +52,9 @@ const KEYS: Record<string, string> = { up: 'ArrowUp', down: 'ArrowDown', left: '
 const APP_KEYS = new Set<AppKey>(['menu', 'playpause', 'chup', 'chdown', 'info', 'guide', 'ffwd', 'rewind']);
 const SCREENS = new Set<Screen>(['home', 'sports', 'movies', 'shows', 'channels', 'search', 'sources', 'settings']);
 
+/** Whether this Fire TV really changes its volume (undefined until a press shows it). */
+let deviceVolume: boolean | undefined;
+
 /** Carry out one phone command (also used by the account device link, see devicelink.ts). */
 export async function runRemoteCommand(cmd: string, a: Args): Promise<unknown> {
   return run(cmd, a);
@@ -80,9 +83,18 @@ async function run(cmd: string, a: Args): Promise<unknown> {
       const dir = String(a.dir ?? '');
       // The Fire TV's own volume, when it has one. Most Fire TVs don't (it's "fixed": the remote's volume buttons
       // talk to the TV directly by infrared / HDMI-CEC, which an app can't do) — then it's LTTV's own sound.
-      if (native?.volume) {
-        const r = JSON.parse(native.volume(dir)) as { fixed?: boolean };
-        if (!r.fixed) return { ...r, kind: 'device' };
+      // Fire TV sticks / boxes also report "always full" (HDMI hands the volume to the TV): a press that doesn't
+      // move the level means the Fire TV can't change it — then it's LTTV's own sound too (remembered).
+      if (native?.volume && deviceVolume !== false) {
+        type V = { fixed?: boolean; level: number; max: number; muted?: boolean };
+        const before = JSON.parse(native.volume('same')) as V;
+        if (!before.fixed) {
+          const r = JSON.parse(native.volume(dir)) as V;
+          const moved = r.level !== before.level || !!r.muted !== !!before.muted;
+          if (moved) deviceVolume = true;
+          else if (dir === 'down' || (dir === 'up' && before.level >= before.max)) deviceVolume = false;
+          if (deviceVolume !== false) return { ...r, kind: 'device' };
+        } else deviceVolume = false;
       }
       return { ...player.nudgeVolume(dir), kind: 'app' };
     }
